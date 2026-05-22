@@ -17,6 +17,14 @@ const CORS_HEADERS = {
 
 const UUID_RE = /^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$/;
 
+// btoa() は ASCII 専用のため TextEncoder で UTF-8 バイト列に変換してから Base64 化する
+function toBase64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let binary = '';
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -124,7 +132,7 @@ async function authTest(env) {
     res = await fetch(url, {
       method:  'POST',
       headers: {
-        'Authorization': 'Basic ' + btoa(`${env.FM_USER}:${env.FM_PASS}`),
+        'Authorization': 'Basic ' + toBase64(`${env.FM_USER}:${env.FM_PASS}`),
         'Content-Type':  'application/json',
       },
       body: '{}',
@@ -150,7 +158,7 @@ async function getToken(env) {
   const res = await fetch(`${FM_SERVER}/fmi/data/v1/databases/${db}/sessions`, {
     method:  'POST',
     headers: {
-      'Authorization': 'Basic ' + btoa(`${env.FM_USER}:${env.FM_PASS}`),
+      'Authorization': 'Basic ' + toBase64(`${env.FM_USER}:${env.FM_PASS}`),
       'Content-Type':  'application/json',
     },
     body: '{}',
