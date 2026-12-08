@@ -2997,7 +2997,7 @@
     async function loadDxf() {
       try {
         statusEl.textContent = 'DXFファイルを読み込み中...';
-        const res = await fetch('public/dxf/yard-map.dxf');
+        const res = await fetch('dxf/yard-map.dxf');
         if (!res.ok) throw new Error('DXFファイルが見つかりません');
         const text = new TextDecoder('shift-jis').decode(await res.arrayBuffer());
         dxf = new DxfParser().parseSync(text);
