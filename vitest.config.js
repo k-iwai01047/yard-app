@@ -8,7 +8,7 @@ export default defineConfig(async () => {
       cloudflareTest({
         wrangler: { configPath: './wrangler.jsonc' },
         miniflare: {
-          bindings: { TEST_MIGRATIONS: migrations, DEV_USER: 'tester@example.com', FM_USER: '', FM_PASS: '' },
+          bindings: { TEST_MIGRATIONS: migrations, DEV_USER: 'tester@example.com', FM_USER: '', FM_PASS: '', ACCESS_TEAM_DOMAIN: '', ACCESS_AUD: '' },
         },
       }),
     ],

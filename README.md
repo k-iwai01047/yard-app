@@ -34,7 +34,11 @@ tasks/todo.md      開発計画と決定事項
    FM_USER=アカウント名
    FM_PASS=パスワード
    DEV_USER=dev@local
+   ACCESS_TEAM_DOMAIN=
+   ACCESS_AUD=
    ```
+
+   `ACCESS_*` を空にすると Cloudflare Access のログインを省略し、`DEV_USER` の名前で動きます（ローカル専用）。
 
 3. ローカルの D1 にテーブルを作る（初回とテーブル定義を変えたとき）
 
@@ -63,6 +67,13 @@ npm run deploy
 ```
 
 本番の FileMaker 資格情報は `npx wrangler secret put FM_USER` / `FM_PASS` で設定します。
+
+## ログイン（Cloudflare Access）
+
+本番は Cloudflare Access で保護しています。利用者はメールアドレスに届くワンタイムコードでログインします。
+
+- 利用者の追加・削除: Cloudflare ダッシュボード → Zero Trust → Access → アプリケーション → yard-app → ポリシー（Include → Emails）
+- Worker 側でも Access の JWT を検証します（`src/auth.js`）。`wrangler.jsonc` の `ACCESS_TEAM_DOMAIN` / `ACCESS_AUD` が未設定のまま公開すると、すべてのアクセスを拒否します。
 
 ## ヤード図面の差し替え
 

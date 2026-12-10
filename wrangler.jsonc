@@ -6,12 +6,20 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
-  // 画面（public/）を配信。/api/* だけ Worker のコードで処理する
+  // 画面（public/）を配信。認証のため全リクエストを先に Worker のコードに通す
   "assets": {
     "directory": "public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": true
   },
+  "workers_dev": true,
+  // Cloudflare Access（Zero Trust → Access → アプリケーション → yard-app）。src/auth.js で JWT を検証する
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "https://delicate-fire-66c6.cloudflareaccess.com",
+    "ACCESS_AUD": "8027cd77badacb4a6d4b2be44e4787bf3d1c5aadbe7913338854bad1d5d35acb"
+  },
+  // バージョンごとのプレビュー URL は Access の保護対象外になりうるので無効化
+  "preview_urls": false,
   "d1_databases": [
     {
       "binding": "DB",

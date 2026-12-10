@@ -11,6 +11,7 @@
 //   GET    /api/products?no=製品番号         FileMaker 製品番号検索（候補一覧）
 
 import { createFmClient, isUuid, FmError } from './fm.js';
+import { authenticate, AuthError } from './auth.js';
 import * as store from './db.js';
 
 const json = (data, status = 200) =>
@@ -18,12 +19,6 @@ const json = (data, status = 200) =>
 const error = (status, code, message) => json({ error: code, message }, status);
 
 class BadRequest extends Error {}
-
-// 利用者: Cloudflare Access 経由ならメールアドレス。ローカル開発では DEV_USER
-// TODO(フェーズ3): Cf-Access-Jwt-Assertion の検証
-function currentUser(request, env) {
-  return request.headers.get('Cf-Access-Authenticated-User-Email') || env.DEV_USER || 'unknown';
-}
 
 function str(body, key, { required = false, max = 200 } = {}) {
   const v = body[key];
@@ -67,11 +62,10 @@ async function readJson(request) {
   throw new BadRequest('JSON の本文が必要です');
 }
 
-async function route(request, env, fm) {
+async function route(request, env, fm, user) {
   const url = new URL(request.url);
   const path = url.pathname;
   const method = request.method;
-  const user = currentUser(request, env);
   let m;
 
   if (path === '/api/me' && method === 'GET') return json({ user });
@@ -124,10 +118,10 @@ async function route(request, env, fm) {
   return error(404, 'not_found', 'APIが見つかりません');
 }
 
-// テストから FileMaker クライアントを差し替えられるようにする
-export async function handleApi(request, env, fm = createFmClient({ user: env.FM_USER, pass: env.FM_PASS })) {
+// user は認証済みの利用者。テストから FileMaker クライアントを差し替えられるようにする
+export async function handleApi(request, env, user, fm = createFmClient({ user: env.FM_USER, pass: env.FM_PASS })) {
   try {
-    return await route(request, env, fm);
+    return await route(request, env, fm, user);
   } catch (e) {
     if (e instanceof BadRequest) return error(400, 'bad_request', e.message);
     if (e instanceof FmError) {
@@ -140,9 +134,18 @@ export async function handleApi(request, env, fm = createFmClient({ user: env.FM
 }
 
 export default {
+  // 画面・図面・API のすべてを認証の内側に置く（wrangler.jsonc の run_worker_first: true）
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
-    if (pathname.startsWith('/api/')) return handleApi(request, env);
+    let user;
+    try {
+      user = await authenticate(request, env);
+    } catch (e) {
+      if (!(e instanceof AuthError)) throw e;
+      if (pathname.startsWith('/api/')) return error(e.status, 'unauthorized', e.message);
+      return new Response(e.message, { status: e.status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+    }
+    if (pathname.startsWith('/api/')) return handleApi(request, env, user);
     return env.ASSETS.fetch(request);
   },
 };

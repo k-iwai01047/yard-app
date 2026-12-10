@@ -14,10 +14,10 @@ const placement = (over = {}) => ({
 // FileMaker を使わない API 用のダミー
 const noFm = { productByUuid: async () => { throw new Error('FM should not be called'); }, productsByNumber: async () => { throw new Error('FM should not be called'); } };
 
-const call = (method, path, body, fm = noFm, headers = {}) =>
+const call = (method, path, body, fm = noFm, user = 'tester@example.com') =>
   handleApi(new Request(`https://yard.test${path}`, {
-    method, headers: { 'Content-Type': 'application/json', ...headers }, body: body === undefined ? undefined : JSON.stringify(body),
-  }), env, fm);
+    method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body),
+  }), env, user, fm);
 
 async function logs() {
   const { results } = await env.DB.prepare('SELECT product_uuid, action, before_json, after_json, by FROM placement_log ORDER BY id').all();
@@ -51,8 +51,7 @@ describe('placements', () => {
     await call('PUT', `/api/placements/${U1}`, placement());
     const created = (await (await call('GET', '/api/placements')).json()).placements[0].created_at;
 
-    const res = await call('PUT', `/api/placements/${U1}`, placement({ x: 999, address: 'B-3', layer: 1 }), noFm,
-      { 'Cf-Access-Authenticated-User-Email': 'genba@icloud.com' });
+    const res = await call('PUT', `/api/placements/${U1}`, placement({ x: 999, address: 'B-3', layer: 1 }), noFm, 'genba@icloud.com');
     expect((await res.json()).action).toBe('move');
 
     const list = (await (await call('GET', '/api/placements')).json()).placements;
@@ -109,7 +108,7 @@ describe('placements', () => {
   });
 
   it('本文が JSON でなければ 400', async () => {
-    const res = await handleApi(new Request(`https://yard.test/api/placements/${U1}`, { method: 'PUT', body: 'xx' }), env, noFm);
+    const res = await handleApi(new Request(`https://yard.test/api/placements/${U1}`, { method: 'PUT', body: 'xx' }), env, 'tester@example.com', noFm);
     expect(res.status).toBe(400);
   });
 });
